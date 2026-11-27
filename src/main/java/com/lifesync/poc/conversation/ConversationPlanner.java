@@ -64,12 +64,17 @@ public class ConversationPlanner {
             The merchant context is a bounded snapshot. Java checks current matches using the search filters you return.
             GOALS: list goals, including all products. "Show my goals" and "View Goals" must select every supplied goal ID.
             MERCHANTS: find nearby shops for PLCC shopping goals. OFFERS: find shopping discounts/offers for PLCC goals.
+            CONSULTANTS: find nearby home-loan consultants only for HOME_PURCHASE goals. A request to find a mortgage
+            consultant, home-loan banker or help buying a house selects CONSULTANTS, not MERCHANTS or OFFERS.
             "Where can I buy furniture?" asks for MERCHANTS, using PLCC goals about furniture or home furnishings.
             "Shops near me less than 5 miles" is a new MERCHANTS search across all PLCC goals with maxDistanceMiles=5.
             Questions about where to buy something ask for stores or offers, not a list of goals.
             EXPLAIN: explain previously displayed merchant relevance using only lastResults. HELP: greetings or unsupported requests.
-            Non-PLCC goals may be listed but NEVER reveal lender/provider/merchant or offer details for them.
-            For MERCHANTS/OFFERS choose only PLCC goal IDs; for a general shop/discount request select all PLCC IDs. Empty means no relevant goals, never all goals. For GOALS choose relevant IDs from any product.
+            Non-PLCC goals may be listed but never reveal provider or offer details, except CONSULTANTS may return
+            synthetic home-loan consultants for HOME_PURCHASE goals only. Never return consultants for refinance or auto goals.
+            For MERCHANTS/OFFERS choose only PLCC goal IDs; for CONSULTANTS choose only HOME_PURCHASE goal IDs.
+            For a general shop/discount request select all PLCC IDs; for a general consultant request select all HOME_PURCHASE IDs.
+            Empty means no relevant goals, never all goals. For GOALS choose relevant IDs from any product.
             For follow-ups such as "only within five miles" or "at least fifteen percent", set reusePrevious=true;
             supply new filter values and null for filters, sort, offersOnly or limit that should remain as before. To remove a filter use a new query.
             A request naming a goal in full is a NEW query, not a follow-up: reusePrevious=false.
@@ -97,7 +102,7 @@ public class ConversationPlanner {
         Set<String> fields=Set.of("action","goalIds","reusePrevious","maxDistanceMiles","minDiscountPercent","sort","offersOnly","limit","explanation");
         if(n==null||!n.isObject())throw new IllegalArgumentException("INVALID_PLAN");
         n.fieldNames().forEachRemaining(k->{if(!fields.contains(k))throw new IllegalArgumentException("INVALID_PLAN");});
-        if(!Set.of("GOALS","MERCHANTS","OFFERS","EXPLAIN","HELP").contains(n.path("action").asText()))throw new IllegalArgumentException("INVALID_PLAN");
+        if(!Set.of("GOALS","MERCHANTS","OFFERS","CONSULTANTS","EXPLAIN","HELP").contains(n.path("action").asText()))throw new IllegalArgumentException("INVALID_PLAN");
         if(!n.path("goalIds").isArray()||n.path("goalIds").size()>200||!n.path("reusePrevious").isBoolean()
             ||(!n.path("sort").isNull()&&(!n.path("sort").isTextual()||!Set.of("DISTANCE","DISCOUNT").contains(n.path("sort").asText())))
             ||(!n.path("offersOnly").isNull()&&!n.path("offersOnly").isBoolean())
@@ -114,7 +119,7 @@ public class ConversationPlanner {
         if(!v.isNumber()||!Double.isFinite(v.asDouble())||v.asDouble()<0||v.asDouble()>max)throw new IllegalArgumentException("INVALID_PLAN");return v.asDouble();}
     Map<String,Object> schema(CustomerSubgraph goals){
         Map<String,Object> p=new LinkedHashMap<>();
-        p.put("action",Map.of("type","string","enum",List.of("GOALS","MERCHANTS","OFFERS","EXPLAIN","HELP")));
+        p.put("action",Map.of("type","string","enum",List.of("GOALS","MERCHANTS","OFFERS","CONSULTANTS","EXPLAIN","HELP")));
         var ids=goals.goals().stream().map(CustomerSubgraph.Goal::goalId).toList();
         Map<String,Object> items=new HashMap<>();items.put("type","string");if(!ids.isEmpty())items.put("enum",ids);
         p.put("goalIds",Map.of("type","array","items",items,"uniqueItems",true,"maxItems",200));
