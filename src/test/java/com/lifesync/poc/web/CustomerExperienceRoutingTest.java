@@ -3,13 +3,18 @@ package com.lifesync.poc.web;
 import com.lifesync.poc.conversation.*;
 import com.lifesync.poc.consent.PlccContactService;
 import com.lifesync.poc.product.CustomerProfile;
+import com.lifesync.poc.product.CustomerSubgraph;
+import com.fasterxml.jackson.databind.ObjectMapper;
+import java.util.List;
+import org.springframework.http.MediaType;
+import org.springframework.mock.web.MockHttpSession;
 import org.junit.jupiter.api.Test;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.spring6.view.ThymeleafViewResolver;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import static org.mockito.Mockito.*;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 import static org.hamcrest.Matchers.containsString;
 
@@ -21,7 +26,7 @@ class CustomerExperienceRoutingTest {
         var templates=new ClassLoaderTemplateResolver();
         templates.setPrefix("templates/");templates.setSuffix(".html");templates.setTemplateMode("HTML");
         var engine=new SpringTemplateEngine();engine.setTemplateResolver(templates);
-        var views=new ThymeleafViewResolver();views.setTemplateEngine(engine);
+        var views=new ThymeleafViewResolver();views.setTemplateEngine(engine);views.setCharacterEncoding("UTF-8");
         var mvc=MockMvcBuilders.standaloneSetup(new CustomerExperienceController(conversations,mock(PlccContactService.class)))
             .setViewResolvers(views).build();
         mvc.perform(get("/bank/").contextPath("/bank"))
@@ -30,8 +35,38 @@ class CustomerExperienceRoutingTest {
             .andExpect(status().isOk()).andExpect(content().string(containsString("Alex Walker")))
             .andExpect(content().string(containsString("data-chat-url=\"/bank/experience/chat\"")))
             .andExpect(content().string(containsString("data-reset-url=\"/bank/experience/reset\"")))
-            .andExpect(content().string(containsString("src=\"/bank/js/experience.js?v=6\"")))
+            .andExpect(content().string(containsString("src=\"/bank/js/experience.js?v=7\"")))
             .andExpect(content().string(containsString("href=\"/bank/experience?fresh=true&amp;customerId=C001\"")));
-        verify(conversations).start("C001");
+        var customerState=new ConversationState(state.profile());
+        when(conversations.start("C001")).thenReturn(state,customerState);
+        var graph=new CustomerSubgraph("C001","Alex Walker",List.of(
+            new CustomerSubgraph.Goal("G1","Furnish the living room","PLCC","PLCC",List.of(),"GOAL_ONLY",List.of())));
+        when(conversations.turn(customerState,"Show my goals")).thenReturn(
+            new ConversationState.Reply("Here are the matching goals.","MCP_GOALS",graph,false,false,0));
+        var session=new MockHttpSession();
+        mvc.perform(get("/bank/experience").contextPath("/bank").session(session).param("customerId","C001"))
+            .andExpect(content().string(containsString("Ask about this customer’s goals")));
+        var page=mvc.perform(get("/bank/customer-agent").contextPath("/bank").session(session).param("customerId","C001"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"/bank/campaigns\"")))
+            .andExpect(content().string(containsString("href=\"/bank/customer-agent\" aria-current=\"page\"")))
+            .andExpect(content().string(containsString("Hi, Alex")))
+            .andExpect(content().string(containsString("data-chat-url=\"/bank/customer-agent/chat\"")))
+            .andReturn();
+        var token=(String)page.getModelAndView().getModel().get("chatToken");
+        var payload=new ObjectMapper().writeValueAsString(
+            new CustomerExperienceController.Question("C001","Show my goals",customerState.id(),token,null));
+        mvc.perform(post("/bank/customer-agent/chat").contextPath("/bank").session(session)
+            .contentType(MediaType.APPLICATION_JSON).content(payload))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Customer Agent")))
+            .andExpect(content().string(containsString("Furnish the living room")));
+        mvc.perform(post("/bank/experience/chat").contextPath("/bank").session(session)
+            .contentType(MediaType.APPLICATION_JSON).content(payload))
+            .andExpect(status().isForbidden());
+        mvc.perform(post("/bank/customer-agent/reset").contextPath("/bank").session(session)
+            .contentType(MediaType.APPLICATION_JSON).content(payload))
+            .andExpect(status().isOk());
+        verify(conversations,times(3)).start("C001");
     }
 }

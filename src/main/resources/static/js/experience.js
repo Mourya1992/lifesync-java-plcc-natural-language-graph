@@ -3,14 +3,15 @@ customerForm?.addEventListener('submit',()=>{customerForm.querySelector('button'
 const form=document.querySelector('#chat-form');
 const messages=document.querySelector('#chat-messages');
 const status=document.querySelector('#chat-status');
+const customerAgent=document.body.classList.contains('customer-agent-page');
 let busy=false;
 function payload(question='',action=null){return {customerId:form.dataset.customer,conversationId:form.dataset.conversation,token:form.dataset.token,question,action};}
-function userBubble(text){const article=document.createElement('article');article.className='chat-message user';const title=document.createElement('strong');title.textContent='You';const p=document.createElement('p');p.textContent=text;article.append(title,p);messages.append(article);}
+function userBubble(text){const article=document.createElement('article');article.className='chat-message user';const title=document.createElement('strong');title.textContent=customerAgent?'You':'Banker';const p=document.createElement('p');p.textContent=text;article.append(title,p);messages.append(article);}
 function controls(disabled){document.querySelectorAll('#conversation button').forEach(b=>b.disabled=disabled);messages.setAttribute('aria-busy',String(disabled));}
 async function send(action=null){
   if(busy||!form.reportValidity())return;
   const text=form.elements.question.value.trim();if(!text)return;
-  busy=true;userBubble(text);form.elements.question.value='';controls(true);status.textContent='Thinking and checking your customer-scoped information…';
+  busy=true;userBubble(text);form.elements.question.value='';controls(true);status.textContent='Checking the available information…';
   const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),75000);
   try{
     const response=await fetch(form.dataset.chatUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload(text,action)),signal:abort.signal});
@@ -24,6 +25,7 @@ async function send(action=null){
     else throw new Error('Invalid assistant response.');
     const contact=template.content.querySelector('[data-contact-content]');document.querySelector('#contact-panel').replaceChildren(...(contact?[...contact.childNodes]:[]));
     while(messages.querySelectorAll('.chat-message:not(.welcome-message)').length>12){messages.querySelector('.chat-message:not(.welcome-message)').remove();}
+    if(customerAgent) messages.scrollTop=messages.scrollHeight;
     status.textContent='';
   }catch(error){status.textContent=error.name==='AbortError'?'The assistant is taking too long. Please retry once the model has loaded.':error.message;}
   finally{clearTimeout(timer);busy=false;controls(false);form.elements.question.focus();}

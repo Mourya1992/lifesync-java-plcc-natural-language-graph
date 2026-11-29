@@ -1,0 +1,15 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="top" th:fragment="navigation(active)">
+  <div class="shell nav">
+    <a class="brand" th:href="@{/}">DEMO bank</a>
+    <nav aria-label="Main navigation">
+      <a th:href="@{/experience}" th:attr="aria-current=${active == 'banker' ? 'page' : null}">Banker Agent</a>
+      <a th:href="@{/campaigns}" th:attr="aria-current=${active == 'email' ? 'page' : null}">Email Preview</a>
+      <a th:href="@{/customer-agent}" th:attr="aria-current=${active == 'customer' ? 'page' : null}">Customer Agent</a>
+    </nav>
+  </div>
+</header>
+</body>
+</html>

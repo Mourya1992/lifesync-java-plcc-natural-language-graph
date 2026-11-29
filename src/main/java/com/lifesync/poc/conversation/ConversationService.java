@@ -40,13 +40,13 @@ public class ConversationService {
                 state.goals.goals().stream().filter(g->action.equals("GOALS")||"PLCC".equals(g.productId()))
                     .map(CustomerSubgraph.Goal::goalId).toList(),false,null,null,"DISTANCE",action.equals("OFFERS"),null,"");
             if(plan.action().equals("HELP"))return save(state,question,new ConversationState.Reply(
-                "I can list your goals, find nearby PLCC shops and compare available shopping discounts. Try ‘View Goals’ or ‘Show shops near me’.","ASSISTANT_HELP",null,false,false,toolCalls));
+                "I can list goals, find nearby PLCC shops, and compare shopping discounts. Try one of the suggested questions.","ASSISTANT_HELP",null,false,false,toolCalls));
             if(plan.action().equals("EXPLAIN")) {
                 if(state.lastResult==null)return save(state,question,new ConversationState.Reply("Ask for shops or discounts first, then I can explain the displayed matches.","GRAPH",null,false,false,toolCalls));
                 if(restricted(state.lastResult))return save(state,question,new ConversationState.Reply("PLCC merchant details are not displayed for this account.","ACCOUNT_RESTRICTED",state.lastResult,true,true,toolCalls));
                 String text=plan.explanation();
                 if(text.length()<10||text.matches("(?s).*[0-9<>$%].*")||text.toLowerCase(Locale.ROOT).matches(".*\\b(guaranteed|approved|approval|eligible)\\b.*"))
-                    text="These merchants match the categories of your PLCC shopping goals. Compare the displayed locations, discounts and offer conditions.";
+                    text="These merchants match the categories of the matching PLCC shopping goals. Compare the displayed locations, discounts and offer conditions.";
                 return save(state,question,new ConversationState.Reply(text,"GRAPH_GROUNDED_EXPLANATION",state.lastResult,true,restricted(state.lastResult),toolCalls));
             }
             // A named goal starts a fresh search; model-selected limits must not silently hide shops.
@@ -66,7 +66,7 @@ public class ConversationService {
                 var graph=new CustomerSubgraph(state.profile().customerId(),state.profile().displayName(),goals);
                 state.previous=plan;state.lastResult=null;
                 return save(state,question,new ConversationState.Reply(goals.isEmpty()?"No goals matched that request.":
-                    "Here are your goals. Ask about nearby shops or discounts when you want PLCC merchant and offer details. Other product goals are shown without provider details.","MCP_GOALS",graph,false,false,toolCalls));
+                    "Here are the matching goals. Ask about nearby shops or discounts when you want PLCC merchant and offer details. Other product goals are shown without provider details.","MCP_GOALS",graph,false,false,toolCalls));
             }
             var selectedIds=Set.copyOf(selected);
             var plcc=state.goals.goals().stream().filter(g->"PLCC".equals(g.productId()))
@@ -98,8 +98,8 @@ public class ConversationService {
             var graph=new CustomerSubgraph(state.profile().customerId(),state.profile().displayName(),List.copyOf(results));
             state.lastResult=graph;state.previous=new ConversationPlanner.Plan(plan.action(),plcc,false,distance,discount,sort,offersOnly,limit,"");
             boolean restricted=restricted(graph);int count=graph.goals().stream().mapToInt(g->g.providers().size()).sum();
-            String message=restricted?"I found your PLCC shopping goals. Merchant details are not displayed for this account.":
-                graph.goals().stream().anyMatch(g->"NO_CUSTOMER_LOCATION".equals(g.status()))?"Your address has not been located yet. Nearby merchant results need a successful address lookup.":
+            String message=restricted?"I found matching PLCC shopping goals. Merchant details are not displayed for this account.":
+                graph.goals().stream().anyMatch(g->"NO_CUSTOMER_LOCATION".equals(g.status()))?"Nearby shops require a mapped customer address. The address could not be located.":
                 count==0?(distance!=null?"No eligible PLCC shops matched the requested distance and any other filters. Try a wider search.":
                     "No located PLCC merchants matched those filters. Try a wider distance or a lower minimum discount."):
                 "Here are the matching PLCC shops"+(offersOnly?" with available offers":"")+". Distances are approximate straight-line miles; offer conditions still apply.";
