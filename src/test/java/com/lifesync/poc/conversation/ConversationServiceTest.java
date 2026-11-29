@@ -67,7 +67,7 @@ class ConversationServiceTest {
         when(models.getIfAvailable()).thenReturn(model);
         var assistant=new ConversationService(mcp,new ConversationPlanner(models,new ObjectMapper(),true));
         when(mcp.customerGraph("C1",null)).thenReturn(details());
-        when(mcp.plccMerchants("C1",List.of("G1"),5d,null,5)).thenReturn(details());
+        when(mcp.plccMerchants("C1",List.of("G1"),Math.nextDown(5d),null,5)).thenReturn(details());
         var responses=new ArrayDeque<>(List.of("GOALS","MERCHANTS"));
         when(model.call(any(Prompt.class))).thenAnswer(call -> {
             assertTrue(call.getArgument(0,Prompt.class)
@@ -86,7 +86,7 @@ class ConversationServiceTest {
         assertTrue(reply.showProviders());
         assertEquals("Cedar Furnishings",reply.graph().goals().getFirst().providers().getFirst().name());
         verify(mcp).customerGraph("C1",null);
-        verify(mcp).plccMerchants("C1",List.of("G1"),5d,null,5);
+        verify(mcp).plccMerchants("C1",List.of("G1"),Math.nextDown(5d),null,5);
     }
     @Test void merchantRequestCannotRetrieveLoanProviders() throws Exception {
         var state=service.start("C1");when(planner.plan(eq(state),eq(goals),anyString())).thenReturn(plan("MERCHANTS",List.of("G2")));

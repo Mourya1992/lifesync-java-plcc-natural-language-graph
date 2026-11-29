@@ -83,7 +83,10 @@ revoked details are redacted from stored history and the returned UI history.
 
 This remains a fictional local demo: a supplied customer ID is not authentication.
 Shared/production use needs authenticated customer identity and admin authorization
-for campaign routes. Typed questions require Ollama. Model or transport failures produce an explicit chat error.
+for campaign routes. Typed questions require Ollama. For explicit all-goal requests and broad shop
+searches with a numeric radius, Java narrows the Ollama schema to the requested
+action and applies that explicit scope after validating the model response.
+Model or transport failures produce an explicit chat error.
 
 ## Run and validate
 
