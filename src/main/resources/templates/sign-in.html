@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Sign in · DEMO bank</title>
+    <link rel="stylesheet" th:href="@{/css/app.css}">
+</head>
+<body>
+<main class="shell">
+    <section class="panel pad">
+        <h1>Sign in to DEMO bank</h1>
+        <p th:if="${param.error}" role="alert">Check your username and password.</p>
+        <form method="post" th:action="@{/sign-in}">
+            <p><label>Username <input name="username" autocomplete="username" required></label></p>
+            <p><label>Password <input type="password" name="password" autocomplete="current-password" required></label></p>
+            <button class="btn" type="submit">Sign in</button>
+        </form>
+    </section>
+</main>
+</body>
+</html>

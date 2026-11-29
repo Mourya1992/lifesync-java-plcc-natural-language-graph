@@ -31,6 +31,12 @@ spring:
       init:
         pull-model-strategy: never
 lifesync:
+  access:
+    enabled: ${SECURE_ACCESS_ENABLED:false}
+    banker-password-hash: ${BANKER_PASSWORD_HASH:}
+    customer-id: ${SECURE_CUSTOMER_ID:}
+    customer-password-hash: ${CUSTOMER_PASSWORD_HASH:}
+    mcp-password: ${MCP_SERVICE_PASSWORD:}
   campaign:
     mail-from: ${DEMO_MAIL_FROM:bank@example.test}
     mail-to: ${DEMO_MAIL_TO:banker@example.test}

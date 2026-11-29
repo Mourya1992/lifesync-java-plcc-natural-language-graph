@@ -34,7 +34,7 @@ public class ConversationService {
                 loadGraph(state);toolCalls++;
                 state.lastResult=null;state.previous=null;
             }
-            if(action==null||state.lastResult!=null){refreshProfile(state);toolCalls++;}
+            refreshProfile(state);toolCalls++;
             // Example buttons carry an explicit action, so shopping requests cannot be misclassified as lending.
             var plan=action==null?planner.plan(state,state.goals,question):new ConversationPlanner.Plan(action,
                 state.goals.goals().stream().filter(g->action.equals("GOALS")||"PLCC".equals(g.productId()))
@@ -82,16 +82,15 @@ public class ConversationService {
             Integer requestedLimit=requestedShopLimit(question);
             int limit=requestedLimit!=null?requestedLimit:reusePrevious&&state.previous!=null&&state.previous.limit()!=null?state.previous.limit():5;
             Double toolDiscount=discount!=null?discount:offersOnly?0d:null;
-            var found=tools.plccMerchants(state.profile().customerId(),plcc,distance,toolDiscount,5);toolCalls++;
+            var found="DISCOUNT".equals(sort)
+                ? tools.plccMerchants(state.profile().customerId(),plcc,distance,toolDiscount,5,true)
+                : tools.plccMerchants(state.profile().customerId(),plcc,distance,toolDiscount,5);
+            toolCalls++;
             if(toolCalls>3)throw new IllegalStateException("Tool budget exceeded");
             List<CustomerSubgraph.Goal> results=new ArrayList<>();
             for(var goal:found.goals()){
                 if(!"PLCC".equals(goal.productId())||!plcc.contains(goal.goalId()))throw new IllegalStateException("MCP scope mismatch");
                 var providers=goal.providers().stream().filter(p->!offersOnly||!p.offers().isEmpty())
-                    .sorted(("DISCOUNT".equals(sort)?Comparator.comparingDouble((CustomerSubgraph.Provider p)->-p.offers().stream()
-                        .filter(o->o.discountPercent()!=null).mapToDouble(ProductOfferCatalog.Offer::discountPercent).max().orElse(-1)):
-                        Comparator.comparingDouble(CustomerSubgraph.Provider::distanceMiles))
-                        .thenComparingDouble(CustomerSubgraph.Provider::distanceMiles).thenComparing(CustomerSubgraph.Provider::storeId))
                     .limit(limit).toList();
                 results.add(new CustomerSubgraph.Goal(goal.goalId(),goal.description(),goal.productId(),goal.productName(),goal.categories(),goal.status(),providers));
             }

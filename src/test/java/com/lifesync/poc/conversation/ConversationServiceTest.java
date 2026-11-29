@@ -94,12 +94,12 @@ class ConversationServiceTest {
         verify(mcp,never()).plccMerchants(anyString(),anyList(),any(),any(),anyInt());
     }
     @Test void followupPreservesOfferFiltersAndSortAndUsesBoundedTools() throws Exception {
-        var state=service.start("C1");when(mcp.plccMerchants(eq("C1"),eq(List.of("G1")),any(),any(),eq(5))).thenReturn(details());
+        var state=service.start("C1");when(mcp.plccMerchants(eq("C1"),eq(List.of("G1")),any(),any(),eq(5),eq(true))).thenReturn(details());
         when(planner.plan(eq(state),eq(goals),eq("Top one shop with discounts"))).thenReturn(new ConversationPlanner.Plan("OFFERS",List.of("G1"),false,null,15.,"DISCOUNT",true,1,""));
         assertEquals(2,service.turn(state,"Top one shop with discounts").toolCalls());
         when(planner.plan(eq(state),eq(goals),eq("Within five miles"))).thenReturn(new ConversationPlanner.Plan("MERCHANTS",List.of(),true,5.,null,null,null,null,""));
         var result=service.turn(state,"Within five miles");assertTrue(result.toolCalls()<=3);
-        verify(mcp).plccMerchants("C1",List.of("G1"),5.,15.,5);
+        verify(mcp).plccMerchants("C1",List.of("G1"),5.,15.,5,true);
         assertEquals("DISCOUNT",state.previous.sort());assertTrue(state.previous.offersOnly());assertEquals(1,state.previous.limit());
     }
     @Test void generalShopRequestIgnoresUnrequestedModelLimitAndNamedGoalResetsPreviousFilters() throws Exception {

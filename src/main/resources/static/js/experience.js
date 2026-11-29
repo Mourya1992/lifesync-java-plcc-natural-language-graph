@@ -12,19 +12,16 @@ async function send(action=null){
   if(busy||!form.reportValidity())return;
   const text=form.elements.question.value.trim();if(!text)return;
   busy=true;userBubble(text);form.elements.question.value='';controls(true);status.textContent='Checking the available information…';
-  const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),75000);
+  const abort=new AbortController();const timer=setTimeout(()=>abort.abort(),180000);
   try{
     const response=await fetch(form.dataset.chatUrl,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload(text,action)),signal:abort.signal});
     if(!response.ok)throw new Error(response.status===403?'Customer selection changed. Reload this customer before continuing.':response.status===409?'A reply is already being prepared. Please wait.':'The assistant could not complete the request. Please retry.');
     const html=await response.text();const template=document.createElement('template');template.innerHTML=html;
     // Only server-rendered fragments are inserted; all user/model facts are escaped by Thymeleaf.
     const history=template.content.querySelector('[data-assistant-history]');
-    const reply=template.content.querySelector('[data-assistant-reply]');
-    if(history)messages.replaceChildren(...history.childNodes);
-    else if(reply)messages.append(...reply.childNodes);
-    else throw new Error('Invalid assistant response.');
+    if(!history)throw new Error('Invalid assistant response.');
+    messages.replaceChildren(...history.childNodes);
     const contact=template.content.querySelector('[data-contact-content]');document.querySelector('#contact-panel').replaceChildren(...(contact?[...contact.childNodes]:[]));
-    while(messages.querySelectorAll('.chat-message:not(.welcome-message)').length>12){messages.querySelector('.chat-message:not(.welcome-message)').remove();}
     if(customerAgent) messages.scrollTop=messages.scrollHeight;
     status.textContent='';
   }catch(error){status.textContent=error.name==='AbortError'?'The assistant is taking too long. Please retry once the model has loaded.':error.message;}

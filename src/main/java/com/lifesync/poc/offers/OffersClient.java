@@ -21,11 +21,15 @@ public class OffersClient {
     private final String apiKey;
     public OffersClient(@Value("${lifesync.offers.base-url:http://localhost:8080/mock-offers}") String baseUrl,
                         @Value("${lifesync.offers.enabled:true}") boolean enabled,
-                        @Value("${lifesync.offers.api-key:}") String apiKey) {
+                        @Value("${lifesync.offers.api-key:}") String apiKey,
+                        @Value("${lifesync.access.mcp-password:}") String mcpPassword) {
         SimpleClientHttpRequestFactory factory=new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(1200);
         factory.setReadTimeout(1800);
-        this.rest=RestClient.builder().baseUrl(baseUrl).requestFactory(factory).build();
+        var builder=RestClient.builder().baseUrl(baseUrl).requestFactory(factory);
+        if ("http://localhost:8080/mock-offers".equals(baseUrl) && !mcpPassword.isBlank())
+            builder.defaultHeaders(headers -> headers.setBasicAuth("lifesync-mcp",mcpPassword));
+        this.rest=builder.build();
         this.enabled=enabled;
         this.apiKey=apiKey;
     }

@@ -29,6 +29,10 @@ public class CustomerExperienceController {
                        Model model,HttpSession session,HttpServletRequest http){
         boolean customerAgent = customerAgent(http);
         model.addAttribute("customerAgent",customerAgent);
+        boolean signedIn = http.getUserPrincipal() != null;
+        model.addAttribute("signedIn", signedIn);
+        if (customerAgent && (customerId == null || customerId.isBlank()) && signedIn)
+            customerId = http.getUserPrincipal().getName();
         model.addAttribute("customerIdInput",customerAgent && customerId != null ? customerId : "");
         model.addAttribute("questionInput","");
         if(customerId!=null&&!customerId.isBlank()) {

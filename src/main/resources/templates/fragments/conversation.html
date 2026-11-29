@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org"><body>
-<div th:fragment="turn"><div data-assistant-history th:if="${reply.showConsent}"><div th:replace="~{fragments/conversation :: history(${messages})}"></div></div><div data-assistant-reply th:unless="${reply.showConsent}"><div th:replace="~{fragments/conversation :: assistant(${reply})}"></div></div>
+<div th:fragment="turn"><div data-assistant-history><div th:replace="~{fragments/conversation :: history(${messages})}"></div></div>
 <div data-contact-content><div th:replace="~{fragments/conversation :: contact}"></div></div></div>
 <div th:fragment="history(messages)">
 <article class="chat-message assistant welcome-message"><strong th:text="${customerAgent == true ? 'Customer Agent' : 'Banker Agent'}">Agent</strong><p th:text="${customerAgent == true ? 'Hi! Ask me about your goals, nearby shops, or available offers.' : 'Ask about this customer’s goals, nearby shops, or available offers.'}"></p></article>
@@ -23,7 +23,7 @@
 <p th:if="${offer.discountPercent != null}" th:text="|${offer.discountPercent}% illustrative discount|"></p>
 <p th:text="${offer.terms}"></p><small th:text="|Valid ${offer.validFrom} through ${offer.validUntil}|"></small></div>
 </article></div></div></section>
-<p class="muted" th:if="${reply.showProviders}">Up to five matching nearby providers per goal. Distances are straight-line miles; offer terms and eligibility apply.</p>
+<p class="muted" th:if="${reply.showProviders}">Up to five matching shops per goal. Distances are straight-line miles from the customer’s mapped address. Google Maps uses your chosen starting point. Offer terms and eligibility apply.</p>
 </div></article>
 <section th:fragment="contact" id="plcc-contact" class="panel pad" th:if="${contactToken != null or contactSaved == true}">
 <div th:if="${contactSaved == true}"><h2>PLCC contact request received</h2><p role="status">The customer’s consent and PLCC information request have been recorded.</p></div>

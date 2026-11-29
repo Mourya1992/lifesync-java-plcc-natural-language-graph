@@ -30,7 +30,7 @@ class GraphMcpClientTest {
             exchange.getResponseHeaders().set("Content-Type","application/json");
             exchange.sendResponseHeaders(200,body.length);exchange.getResponseBody().write(body);exchange.close();
         });
-        server.start();client=new GraphMcpClient(mapper,"http://127.0.0.1:"+server.getAddress().getPort()+"/mcp");
+        server.start();client=new GraphMcpClient(mapper,"http://127.0.0.1:"+server.getAddress().getPort()+"/mcp","");
     }
     @AfterEach void close(){server.stop(0);}
     @Test void usesDistinctProfileGoalAndMerchantToolsWithServerSuppliedIdentity() {

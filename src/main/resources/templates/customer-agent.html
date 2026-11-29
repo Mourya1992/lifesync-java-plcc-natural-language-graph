@@ -13,7 +13,7 @@
   <section class="customer-agent-intro" aria-labelledby="customer-agent-title">
     <h1 id="customer-agent-title">Customer Agent</h1>
     <p>Explore your goals, find nearby shops, and check available offers.</p>
-    <form id="customer-form" class="customer-agent-lookup" method="get" th:action="@{/customer-agent}">
+    <form id="customer-form" class="customer-agent-lookup" th:unless="${signedIn}" method="get" th:action="@{/customer-agent}">
       <input type="hidden" name="fresh" value="true">
       <label for="customerId">Your customer ID</label>
       <div class="customer-agent-field">
@@ -22,7 +22,7 @@
         <button class="btn" type="submit" th:text="${profile == null ? 'Start chat' : 'Switch customer'}">Start chat</button>
       </div>
     </form>
-    <p class="customer-agent-note">Use demo customer ID C001, C002, or C003.</p>
+    <p class="customer-agent-note" th:unless="${signedIn}">Use demo customer ID C001, C002, or C003.</p>
     <p id="load-status" role="status"></p>
     <p class="customer-agent-error" role="alert" th:if="${error}" th:text="${error}"></p>
   </section>
@@ -54,8 +54,8 @@
   </section>
   <p class="notice" role="status" th:if="${consentNotice}" th:text="${consentNotice}"></p>
   <div id="contact-panel" th:if="${profile != null}"><div th:replace="~{fragments/conversation :: contact}"></div></div>
-  <p class="footnote">Demo accounts, locations, and offers are fictional. A customer ID does not sign you in.</p>
+  <p class="footnote">Demo accounts, locations, and offers are fictional.</p>
 </main>
-<script th:src="@{/js/experience.js(v=7)}" defer></script>
+<script th:src="@{/js/experience.js(v=8)}" defer></script>
 </body>
 </html>

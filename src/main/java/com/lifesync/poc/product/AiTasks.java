@@ -8,8 +8,8 @@ public final class AiTasks {
         new SynchronousQueue<>(),task->{Thread t=new Thread(task,"ui-ai");t.setDaemon(true);return t;});
     private AiTasks() {}
     private static int timeoutSeconds() {
-        try {return Math.max(5,Math.min(60,Integer.parseInt(System.getenv().getOrDefault("AI_TIMEOUT_SECONDS","60"))));}
-        catch(NumberFormatException ex){return 60;}
+        try {return Math.max(5,Math.min(120,Integer.parseInt(System.getenv().getOrDefault("AI_TIMEOUT_SECONDS","120"))));}
+        catch(NumberFormatException ex){return 120;}
     }
     public static <T> T run(Callable<T> task) throws Exception {
         Future<T> future=WORKERS.submit(task);

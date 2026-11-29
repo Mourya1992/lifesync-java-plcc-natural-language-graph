@@ -35,15 +35,18 @@ class CustomerExperienceRoutingTest {
             .andExpect(status().isOk()).andExpect(content().string(containsString("Alex Walker")))
             .andExpect(content().string(containsString("data-chat-url=\"/bank/experience/chat\"")))
             .andExpect(content().string(containsString("data-reset-url=\"/bank/experience/reset\"")))
-            .andExpect(content().string(containsString("src=\"/bank/js/experience.js?v=7\"")))
+            .andExpect(content().string(containsString("src=\"/bank/js/experience.js?v=8\"")))
             .andExpect(content().string(containsString("href=\"/bank/experience?fresh=true&amp;customerId=C001\"")));
         var customerState=new ConversationState(state.profile());
         when(conversations.start("C001")).thenReturn(state,customerState);
         var graph=new CustomerSubgraph("C001","Alex Walker",List.of(
             new CustomerSubgraph.Goal("G1","Furnish the living room","PLCC","PLCC",List.of(),"MATCHED",List.of(
                 new CustomerSubgraph.Provider("M1","S1","Example Shop","Seattle","WA",2,List.of(),"600 4th Ave, Seattle, WA 98104")))));
-        when(conversations.turn(customerState,"Show shops near me")).thenReturn(
-            new ConversationState.Reply("Here are the matching shops.","MCP_PLCC_RESULTS",graph,true,false,0));
+        when(conversations.turn(customerState,"Show shops near me")).thenAnswer(call -> {
+            var reply=new ConversationState.Reply("Here are the matching shops.","MCP_PLCC_RESULTS",graph,true,false,0);
+            customerState.add("Show shops near me",reply);
+            return reply;
+        });
         var session=new MockHttpSession();
         mvc.perform(get("/bank/experience").contextPath("/bank").session(session).param("customerId","C001"))
             .andExpect(content().string(containsString("Ask about this customer’s goals")));
@@ -63,6 +66,20 @@ class CustomerExperienceRoutingTest {
             .andExpect(content().string(containsString("Customer Agent")))
             .andExpect(content().string(containsString("Furnish the living room")))
             .andExpect(content().string(containsString("https://www.google.com/maps/dir/?api=1&amp;destination=600+4th+Ave%2C+Seattle%2C+WA+98104")));
+        when(conversations.turn(customerState,"Show my goals")).thenAnswer(call -> {
+            customerState.updateProfile(new CustomerProfile("C001","Alex","Walker","Seattle","WA","NONE"));
+            var reply=new ConversationState.Reply("Here are the matching goals.","MCP_GOALS",null,false,false,0);
+            customerState.add("Show my goals",reply);
+            return reply;
+        });
+        var goalsPayload=new ObjectMapper().writeValueAsString(
+            new CustomerExperienceController.Question("C001","Show my goals",customerState.id(),token,null));
+        mvc.perform(post("/bank/customer-agent/chat").contextPath("/bank").session(session)
+            .contentType(MediaType.APPLICATION_JSON).content(goalsPayload))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-assistant-history")))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Example Shop"))))
+            .andExpect(content().string(org.hamcrest.Matchers.not(containsString("Google Maps directions"))));
         mvc.perform(post("/bank/experience/chat").contextPath("/bank").session(session)
             .contentType(MediaType.APPLICATION_JSON).content(payload))
             .andExpect(status().isForbidden());
