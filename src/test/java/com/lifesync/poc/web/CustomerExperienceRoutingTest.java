@@ -40,9 +40,10 @@ class CustomerExperienceRoutingTest {
         var customerState=new ConversationState(state.profile());
         when(conversations.start("C001")).thenReturn(state,customerState);
         var graph=new CustomerSubgraph("C001","Alex Walker",List.of(
-            new CustomerSubgraph.Goal("G1","Furnish the living room","PLCC","PLCC",List.of(),"GOAL_ONLY",List.of())));
-        when(conversations.turn(customerState,"Show my goals")).thenReturn(
-            new ConversationState.Reply("Here are the matching goals.","MCP_GOALS",graph,false,false,0));
+            new CustomerSubgraph.Goal("G1","Furnish the living room","PLCC","PLCC",List.of(),"MATCHED",List.of(
+                new CustomerSubgraph.Provider("M1","S1","Example Shop","Seattle","WA",2,List.of(),"600 4th Ave, Seattle, WA 98104")))));
+        when(conversations.turn(customerState,"Show shops near me")).thenReturn(
+            new ConversationState.Reply("Here are the matching shops.","MCP_PLCC_RESULTS",graph,true,false,0));
         var session=new MockHttpSession();
         mvc.perform(get("/bank/experience").contextPath("/bank").session(session).param("customerId","C001"))
             .andExpect(content().string(containsString("Ask about this customer’s goals")));
@@ -55,12 +56,13 @@ class CustomerExperienceRoutingTest {
             .andReturn();
         var token=(String)page.getModelAndView().getModel().get("chatToken");
         var payload=new ObjectMapper().writeValueAsString(
-            new CustomerExperienceController.Question("C001","Show my goals",customerState.id(),token,null));
+            new CustomerExperienceController.Question("C001","Show shops near me",customerState.id(),token,null));
         mvc.perform(post("/bank/customer-agent/chat").contextPath("/bank").session(session)
             .contentType(MediaType.APPLICATION_JSON).content(payload))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Customer Agent")))
-            .andExpect(content().string(containsString("Furnish the living room")));
+            .andExpect(content().string(containsString("Furnish the living room")))
+            .andExpect(content().string(containsString("https://www.google.com/maps/dir/?api=1&amp;destination=600+4th+Ave%2C+Seattle%2C+WA+98104")));
         mvc.perform(post("/bank/experience/chat").contextPath("/bank").session(session)
             .contentType(MediaType.APPLICATION_JSON).content(payload))
             .andExpect(status().isForbidden());
