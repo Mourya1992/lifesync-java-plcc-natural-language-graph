@@ -2,7 +2,7 @@
 <div th:fragment="turn"><div data-assistant-history><div th:replace="~{fragments/conversation :: history(${messages})}"></div></div>
 <div data-contact-content><div th:replace="~{fragments/conversation :: contact}"></div></div></div>
 <div th:fragment="history(messages)">
-<article class="chat-message assistant welcome-message"><strong th:text="${customerAgent == true ? 'Customer Agent' : 'Banker Agent'}">Agent</strong><p th:text="${customerAgent == true ? 'Hi! Ask me about your goals, nearby shops, or available offers.' : 'Ask about this customer’s goals, nearby shops, or available offers.'}"></p></article>
+<article class="chat-message assistant welcome-message"><strong th:text="${customerAgent == true ? 'Customer Agent' : 'Banker Agent'}">Agent</strong><p th:text="${customerAgent == true ? 'Hi! Ask me about your goals, nearby shops, available offers, or home loans.' : 'Ask about this customer’s goals, nearby shops, available offers, or home-loan consultants.'}"></p></article>
 <th:block th:each="message : ${messages}">
 <article class="chat-message user" th:if="${message.role == 'user'}"><strong th:text="${customerAgent == true ? 'You' : 'Banker'}">You</strong><p th:text="${message.text}"></p></article>
 <th:block th:if="${message.role == 'assistant'}"><div th:replace="~{fragments/conversation :: assistant(${message.reply})}"></div></th:block>

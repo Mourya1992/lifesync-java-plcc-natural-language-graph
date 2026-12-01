@@ -24,6 +24,8 @@ public class ConversationPlanner {
     private static final Pattern CONSULTANT_REQUEST = Pattern.compile(
         "(?i)^(?:(?:find|show|list)(?:\\s+me)?\\s+)?(?:(?:the\\s+)?(?:nearest|nearby)\\s+)?"
             + "(?:home[- ]loan|mortgage)\\s+(?:consultants?|bankers?)(?:\\s+near\\s+(?:me|the customer))?[?.!]*$");
+    private static final Pattern HOME_LENDING_INTENT = Pattern.compile(
+        "(?i)\\b(?:home[- ]loans?|mortgages?|(?:buy|buying|purchase|purchasing)\\s+(?:a\\s+)?(?:home|house))\\b");
     private static final Pattern NEARBY_RADIUS = Pattern.compile(
         "(?i)^(?:show\\s+(?:me\\s+)?)?(?:shops|stores)\\s+near\\s+me[,]?\\s+"
             + "(less\\s+than|under|within)\\s+([0-9]{1,5}(?:\\.[0-9]+)?)\\s+miles?[?.!]*$");
@@ -78,6 +80,7 @@ public class ConversationPlanner {
             CONSULTANTS finds nearby consultants only for HOME_PURCHASE goals, never refinance or auto-loan goals.
             General shop or discount searches select all PLCC IDs; named items select relevant goals.
             General consultant searches select all HOME_PURCHASE IDs.
+            Questions about home loans or mortgages, or intent to buy a home or house, ask for nearby consultants.
             "Shops near me less than 5 miles" starts MERCHANTS with maxDistanceMiles=5 even after GOALS.
             "Where can I buy furniture?" starts MERCHANTS using furniture-related PLCC goals.
             Requests for a home-loan consultant, mortgage consultant, or home-loan banker start CONSULTANTS.
@@ -102,15 +105,22 @@ public class ConversationPlanner {
         var plan=validate(node,goals);
         if (scope == null) return plan;
         if (!scope.action().equals(plan.action())) throw new IllegalArgumentException("INVALID_PLAN");
+        String product = switch (scope.action()) {
+            case "GOALS" -> null;
+            case "CONSULTANTS" -> "HOME_PURCHASE";
+            default -> "PLCC";
+        };
         var selectedGoals=goals.goals().stream()
-            .filter(goal -> "GOALS".equals(scope.action()) || "PLCC".equals(goal.productId()))
+            .filter(goal -> product == null || product.equals(goal.productId()))
             .map(CustomerSubgraph.Goal::goalId).toList();
         return new Plan(plan.action(),selectedGoals,false,scope.distanceMiles(),null,plan.sort(),false,null,"");
     }
     // Explicit scope narrows the model's contract. A valid Ollama response is still required.
     private ExplicitScope explicitScope(String question) {
         if (ALL_GOALS.matcher(question.strip()).matches()) return new ExplicitScope("GOALS",null);
-        if (CONSULTANT_REQUEST.matcher(question.strip()).matches()) return new ExplicitScope("CONSULTANTS",null);
+        if (CONSULTANT_REQUEST.matcher(question.strip()).matches()
+                || HOME_LENDING_INTENT.matcher(question).find())
+            return new ExplicitScope("CONSULTANTS",null);
         var radius=NEARBY_RADIUS.matcher(question.strip());
         if (!radius.matches()) return null;
         double miles=Double.parseDouble(radius.group(2));
