@@ -61,7 +61,7 @@ public class GraphMcpController {
         Set<String> allowed=switch(name) {
             case "get_customer_subgraph" -> Set.of("customerId","productId");
             case "get_customer_profile","list_customer_goals" -> Set.of("customerId");
-            case "find_plcc_merchants" -> Set.of("customerId","goalIds","maxDistanceMiles","minDiscountPercent","limit");
+            case "find_plcc_merchants" -> Set.of("customerId","goalIds","maxDistanceMiles","minDiscountPercent","limit","sort");
             case "find_home_loan_consultants" -> Set.of("customerId","goalIds","limit");
             default -> throw new IllegalArgumentException("Unknown tool");
         };
@@ -88,7 +88,15 @@ public class GraphMcpController {
                     List<String> ids=goalIds(args);
                     if(args.has("limit")&&(!args.get("limit").isIntegralNumber()||!args.get("limit").canConvertToInt()))
                         throw new IllegalArgumentException("limit must be an integer.");
-                    yield graph.findPlccMerchants(customer,ids,number(args,"maxDistanceMiles"),number(args,"minDiscountPercent"),args.path("limit").asInt(5));
+                    var sort=args.path("sort").asText("DISTANCE");
+                    if(args.has("sort")&&(!args.get("sort").isTextual()||!Set.of("DISTANCE","DISCOUNT").contains(sort)))
+                        throw new IllegalArgumentException("sort must be DISTANCE or DISCOUNT.");
+                    var miles=number(args,"maxDistanceMiles");
+                    var discount=number(args,"minDiscountPercent");
+                    int limit=args.path("limit").asInt(5);
+                    yield "DISCOUNT".equals(sort) ? graph.findPlccMerchants(customer,ids,miles,discount,limit,true)
+                        : graph.findPlccMerchants(customer,ids,miles,discount,limit);
+
                 }
             };
             return Map.of("content",List.of(Map.of("type","text","text",mapper.writeValueAsString(data))),"isError",false);
@@ -109,11 +117,12 @@ public class GraphMcpController {
                 Map.of("customerId",customer,"productId",Map.of("type","string","enum",List.of("PLCC","HOME_PURCHASE","HOME_REFINANCE","AUTO_LOAN")))),
             tool("get_customer_profile","Read customer header only: first/last name, city/state and PLCC account status. Does not retrieve goals.",Map.of("customerId",customer)),
             tool("list_customer_goals","List all of the customer's product goals without merchant or offer details.",Map.of("customerId",customer)),
-            tool("find_plcc_merchants","Find up to five nearest merchants for this customer's PLCC goals, with current eligible offers. Other-product and foreign goal IDs are rejected; non-ACTIVE accounts receive no merchants. Empty goalIds selects all owned PLCC goals.",
+            tool("find_plcc_merchants","Find up to five matching merchants for this customer's PLCC goals, with current eligible offers. Other-product and foreign goal IDs are rejected; non-ACTIVE accounts receive no merchants. Empty goalIds selects all owned PLCC goals.",
                 Map.of("customerId",customer,"goalIds",Map.of("type","array","maxItems",200,"uniqueItems",true,"items",Map.of("type","string","pattern","^[A-Za-z0-9_-]{1,80}$")),
                     "maxDistanceMiles",Map.of("type",List.of("number","null"),"minimum",0,"maximum",10000),
                     "minDiscountPercent",Map.of("type",List.of("number","null"),"minimum",0,"maximum",100),
-                    "limit",Map.of("type","integer","minimum",1,"maximum",5))),
+                    "limit",Map.of("type","integer","minimum",1,"maximum",5),
+                    "sort",Map.of("type","string","enum",List.of("DISTANCE","DISCOUNT")))),
             tool("find_home_loan_consultants","Find nearby consultants for this customer's HOME_PURCHASE goals. Foreign and non-home-purchase goal IDs are rejected. Empty goalIds selects all owned HOME_PURCHASE goals.",
                 Map.of("customerId",customer,"goalIds",Map.of("type","array","maxItems",200,"uniqueItems",true,"items",Map.of("type","string","pattern","^[A-Za-z0-9_-]{1,80}$")),
                     "limit",Map.of("type","integer","minimum",1,"maximum",5)))

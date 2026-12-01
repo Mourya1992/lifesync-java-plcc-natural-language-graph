@@ -1,5 +1,5 @@
 <!doctype html><html lang="en" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>DEMO bank · Campaign run</title><link rel="stylesheet" href="/css/app.css"></head>
-<body><header class="top"><div class="shell nav"><a class="brand" href="/">DEMO bank</a><nav><a href="/">Assistant</a><a href="/campaigns">Campaign previews</a></nav></div></header>
+<body><header th:replace="~{fragments/agent-nav :: navigation('email')}"></header>
 <main class="shell"><section class="hero"><div><div class="eyebrow">MANUAL CAMPAIGN WORKFLOW</div><h1>Campaign run</h1><p th:text="${run.runId}"></p></div></section>
 <p class="notice" role="status" th:if="${emailNotice}" th:text="${emailNotice}"></p>
 <section class="panel pad"><h2 th:text="${run.status}"></h2><p th:text="|Audience: ${run.audienceCount} · Ready: ${run.readyCount} · Skipped: ${run.skippedCount} · Failed: ${run.failedCount}|"></p><p th:if="${run.status == 'RUNNING'}" role="status">Previews are being prepared by the campaign worker. You can continue chatting while it runs; refresh this page for progress.</p><a class="btn secondary" th:href="@{/campaigns/{id}(id=${run.runId})}">Refresh progress</a> <a class="btn secondary" href="/campaigns">All campaigns</a></section>

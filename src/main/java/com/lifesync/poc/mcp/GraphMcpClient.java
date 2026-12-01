@@ -17,11 +17,14 @@ public class GraphMcpClient {
     private final RestClient rest;
     private final ObjectMapper mapper;
     public GraphMcpClient(ObjectMapper mapper,
-            @Value("${lifesync.graph-mcp-url:http://127.0.0.1:8080/mcp}") String url) {
+            @Value("${lifesync.graph-mcp-url:http://127.0.0.1:8080/mcp}") String url,
+            @Value("${lifesync.access.mcp-password:}") String mcpPassword) {
         this.mapper=mapper;
         var factory=new SimpleClientHttpRequestFactory();
         factory.setConnectTimeout(2000);factory.setReadTimeout(15000);
-        rest=RestClient.builder().baseUrl(url).requestFactory(factory).build();
+        var builder=RestClient.builder().baseUrl(url).requestFactory(factory);
+        if(!mcpPassword.isBlank())builder.defaultHeaders(headers -> headers.setBasicAuth("lifesync-mcp",mcpPassword));
+        rest=builder.build();
     }
     public CustomerProfile customerProfile(String customerId) {
         var profile=read("get_customer_profile",Map.of("customerId",customerId),CustomerProfile.class);
@@ -33,8 +36,13 @@ public class GraphMcpClient {
     }
     public CustomerSubgraph plccMerchants(String customerId,List<String> goalIds,Double maxDistanceMiles,
             Double minDiscountPercent,int limit) {
+        return plccMerchants(customerId,goalIds,maxDistanceMiles,minDiscountPercent,limit,false);
+    }
+    public CustomerSubgraph plccMerchants(String customerId,List<String> goalIds,Double maxDistanceMiles,
+            Double minDiscountPercent,int limit,boolean sortByDiscount) {
         Map<String,Object> args=new LinkedHashMap<>();
         args.put("customerId",customerId);args.put("goalIds",goalIds);args.put("limit",limit);
+        if(sortByDiscount)args.put("sort","DISCOUNT");
         if(maxDistanceMiles!=null)args.put("maxDistanceMiles",maxDistanceMiles);
         if(minDiscountPercent!=null)args.put("minDiscountPercent",minDiscountPercent);
         return scoped(customerId,read("find_plcc_merchants",args,CustomerSubgraph.class));

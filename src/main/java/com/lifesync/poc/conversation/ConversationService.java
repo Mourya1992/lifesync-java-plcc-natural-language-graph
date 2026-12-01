@@ -6,7 +6,7 @@ import org.springframework.stereotype.Service;
 import java.util.*;
 import java.util.concurrent.*;
 
-/** Bounded Java dispatcher: at most one goal-list and one merchant MCP tool call per turn. */
+/** Bounded Java dispatcher: at most one goal-list and one search MCP tool call per turn. */
 @Service
 public class ConversationService {
     private final GraphMcpClient tools;
@@ -34,7 +34,7 @@ public class ConversationService {
                 loadGraph(state);toolCalls++;
                 state.lastResult=null;state.previous=null;
             }
-            if(action==null||state.lastResult!=null){refreshProfile(state);toolCalls++;}
+            refreshProfile(state);toolCalls++;
             // Example buttons carry an explicit action, so shopping requests cannot be misclassified as lending.
             var plan=action==null?planner.plan(state,state.goals,question):new ConversationPlanner.Plan(action,
                 state.goals.goals().stream().filter(g->action.equals("GOALS")
@@ -42,13 +42,13 @@ public class ConversationService {
                     ||!action.equals("CONSULTANTS")&&"PLCC".equals(g.productId()))
                     .map(CustomerSubgraph.Goal::goalId).toList(),false,null,null,"DISTANCE",action.equals("OFFERS"),null,"");
             if(plan.action().equals("HELP"))return save(state,question,new ConversationState.Reply(
-                "I can list your goals, find nearby PLCC shops, compare shopping discounts, or locate home-loan consultants for a home-purchase goal. Try ‘View Goals’, ‘Show shops near me’ or ‘Find home-loan consultants’.","ASSISTANT_HELP",null,false,false,toolCalls));
+                "I can list goals, find nearby PLCC shops, compare shopping discounts, or locate home-loan consultants for home-purchase goals. Try “View Goals”, “Show shops near me”, or “Find home-loan consultants”.","ASSISTANT_HELP",null,false,false,toolCalls));
             if(plan.action().equals("EXPLAIN")) {
                 if(state.lastResult==null)return save(state,question,new ConversationState.Reply("Ask for shops or discounts first, then I can explain the displayed matches.","GRAPH",null,false,false,toolCalls));
                 if(restricted(state.lastResult))return save(state,question,new ConversationState.Reply("PLCC merchant details are not displayed for this account.","ACCOUNT_RESTRICTED",state.lastResult,true,true,toolCalls));
                 String text=plan.explanation();
                 if(text.length()<10||text.matches("(?s).*[0-9<>$%].*")||text.toLowerCase(Locale.ROOT).matches(".*\\b(guaranteed|approved|approval|eligible)\\b.*"))
-                    text="These merchants match the categories of your PLCC shopping goals. Compare the displayed locations, discounts and offer conditions.";
+                    text="These merchants match the categories of the matching PLCC shopping goals. Compare the displayed locations, discounts and offer conditions.";
                 return save(state,question,new ConversationState.Reply(text,"GRAPH_GROUNDED_EXPLANATION",state.lastResult,true,restricted(state.lastResult),toolCalls));
             }
             // A named goal starts a fresh search; model-selected limits must not silently hide shops.
@@ -87,7 +87,7 @@ public class ConversationService {
                 var graph=new CustomerSubgraph(state.profile().customerId(),state.profile().displayName(),goals);
                 state.previous=plan;state.lastResult=null;
                 return save(state,question,new ConversationState.Reply(goals.isEmpty()?"No goals matched that request.":
-                    "Here are your goals. Home-purchase goals include nearby consultant referrals; ask about shops or discounts for PLCC shopping goals.","MCP_GOALS",graph,false,false,toolCalls));
+                    "Here are the matching goals. Home-purchase goals include nearby consultant referrals; ask about shops or discounts for PLCC shopping goals.","MCP_GOALS",graph,false,false,toolCalls));
             }
             if(plan.action().equals("CONSULTANTS")) {
                 List<String> homeGoals=state.goals.goals().stream().filter(g->"HOME_PURCHASE".equals(g.productId()))
@@ -128,24 +128,23 @@ public class ConversationService {
             Integer requestedLimit=requestedShopLimit(question);
             int limit=requestedLimit!=null?requestedLimit:reusePrevious&&state.previous!=null&&state.previous.limit()!=null?state.previous.limit():5;
             Double toolDiscount=discount!=null?discount:offersOnly?0d:null;
-            var found=tools.plccMerchants(state.profile().customerId(),plcc,distance,toolDiscount,5);toolCalls++;
+            var found="DISCOUNT".equals(sort)
+                ? tools.plccMerchants(state.profile().customerId(),plcc,distance,toolDiscount,5,true)
+                : tools.plccMerchants(state.profile().customerId(),plcc,distance,toolDiscount,5);
+            toolCalls++;
             if(toolCalls>3)throw new IllegalStateException("Tool budget exceeded");
             List<CustomerSubgraph.Goal> results=new ArrayList<>();
             for(var goal:found.goals()){
                 if(!"PLCC".equals(goal.productId())||!plcc.contains(goal.goalId()))throw new IllegalStateException("MCP scope mismatch");
                 var providers=goal.providers().stream().filter(p->!offersOnly||!p.offers().isEmpty())
-                    .sorted(("DISCOUNT".equals(sort)?Comparator.comparingDouble((CustomerSubgraph.Provider p)->-p.offers().stream()
-                        .filter(o->o.discountPercent()!=null).mapToDouble(ProductOfferCatalog.Offer::discountPercent).max().orElse(-1)):
-                        Comparator.comparingDouble(CustomerSubgraph.Provider::distanceMiles))
-                        .thenComparingDouble(CustomerSubgraph.Provider::distanceMiles).thenComparing(CustomerSubgraph.Provider::storeId))
                     .limit(limit).toList();
                 results.add(new CustomerSubgraph.Goal(goal.goalId(),goal.description(),goal.productId(),goal.productName(),goal.categories(),goal.status(),providers));
             }
             var graph=new CustomerSubgraph(state.profile().customerId(),state.profile().displayName(),List.copyOf(results));
             state.lastResult=graph;state.previous=new ConversationPlanner.Plan(plan.action(),plcc,false,distance,discount,sort,offersOnly,limit,"");
             boolean restricted=restricted(graph);int count=graph.goals().stream().mapToInt(g->g.providers().size()).sum();
-            String message=restricted?"I found your PLCC shopping goals. Merchant details are not displayed for this account.":
-                graph.goals().stream().anyMatch(g->"NO_CUSTOMER_LOCATION".equals(g.status()))?"Your address has not been located yet. Nearby merchant results need a successful address lookup.":
+            String message=restricted?"I found matching PLCC shopping goals. Merchant details are not displayed for this account.":
+                graph.goals().stream().anyMatch(g->"NO_CUSTOMER_LOCATION".equals(g.status()))?"Nearby shops require a mapped customer address. The address could not be located.":
                 count==0?(distance!=null?"No eligible PLCC shops matched the requested distance and any other filters. Try a wider search.":
                     "No located PLCC merchants matched those filters. Try a wider distance or a lower minimum discount."):
                 "Here are the matching PLCC shops"+(offersOnly?" with available offers":"")+". Distances are approximate straight-line miles; offer conditions still apply.";

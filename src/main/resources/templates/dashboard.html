@@ -26,12 +26,12 @@
     <p class="muted">The background vector job processes a few merchants at a time.
        Goal embeddings are cached on demand. Matching always validates category relationships.
        Vector similarity does not override distance ordering.</p>
-  </div><form action="/vectors/backfill" method="post"><button type="submit" class="btn secondary">Embed next 5 merchants</button></form></div>
+  </div><form th:action="@{/vectors/backfill}" method="post"><button type="submit" class="btn secondary">Embed next 5 merchants</button></form></div>
 </section>
 <div class="notice" th:if="${notice}" th:text="${notice}"></div>
 <section class="panel"><div class="panel-top"><div><h2>Generated customer communications</h2>
 <p>Automatic scheduler handles batches of goals. You can process a small batch immediately. Once vectors are indexed, regenerate a goal to demonstrate hybrid retrieval.</p></div>
-<form method="post" action="/process/next"><button type="submit" class="btn">Process next pending-goal batch</button></form></div>
+<form method="post" th:action="@{/process/next}"><button type="submit" class="btn">Process next pending-goal batch</button></form></div>
 <div class="table-wrap"><table><thead><tr><th>Customer</th><th>Goal</th><th>Category</th><th>Status</th><th>Preview</th></tr></thead>
 <tbody><tr th:each="g : ${goals}"><td><strong th:text="${g.customerName}">Alex Smith</strong><div class="muted" th:text="${g.customerEcn}"></div></td>
 <td><a th:href="@{/goals/{id}(id=${g.goalId})}" th:text="${g.description}">Goal</a><div class="muted" th:text="${g.goalId}"></div></td>

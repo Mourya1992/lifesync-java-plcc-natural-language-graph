@@ -1,0 +1,70 @@
+.customer-agent-page {
+    --agent-plum: #592b65;
+    --agent-ink: #36223e;
+    --agent-tint: #f5edf8;
+    background: #faf6fb;
+    color: var(--agent-ink);
+}
+
+.customer-agent-shell {
+    width: min(100% - 2rem, 48rem);
+    margin: clamp(1rem, 5vw, 3rem) auto 0;
+}
+
+.customer-agent-intro {
+    padding: clamp(1.4rem, 5vw, 3rem);
+    border-radius: 2rem;
+    color: #fff;
+    background: radial-gradient(ellipse at top right, #95527d 0, transparent 55%),
+        linear-gradient(132deg, #41234f, #643469 72%, #794377);
+}
+
+.customer-agent-intro h1 {
+    margin: 0 0 .6rem;
+    font-size: clamp(2rem, 7vw, 3.35rem);
+    line-height: 1.06;
+    letter-spacing: -.045em;
+}
+
+.customer-agent-intro p { margin: 0 0 1rem; }
+.customer-agent-intro .customer-agent-note { margin: .9rem 0 0; color: #f2e4f4; font-size: .82rem; }
+.customer-agent-intro #load-status:empty,
+.customer-agent-chat #chat-status:empty { display: none; }
+.customer-agent-intro .customer-agent-error { margin: .85rem 0 0; }
+
+.customer-agent-lookup { max-width: 34rem; margin-top: 1.4rem; }
+.customer-agent-lookup label { display: block; margin-bottom: .45rem; font-weight: 650; }
+.customer-agent-field, .customer-agent-composer { display: flex; align-items: center; gap: .6rem; }
+.customer-agent-field input, .customer-agent-composer input { min-width: 0; flex: 1; border: 1px solid #c9b3cf; border-radius: 2rem; }
+.customer-agent-field .btn { color: #452251; background: #f4d8e9; white-space: nowrap; }
+.customer-agent-field .btn:hover { background: #fbe9f5; }
+
+.customer-agent-chat {
+    margin-top: 1rem;
+    padding: clamp(.9rem, 4vw, 1.5rem);
+    border: 1px solid #e7d9e9;
+    border-radius: 1.65rem;
+    background: #fff;
+    box-shadow: 0 16px 40px #4824480d;
+}
+
+.customer-agent-chat-header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding-bottom: 1rem; border-bottom: 1px solid #eee4ef; }
+.customer-agent-chat-header h2 { margin: 0 0 .2rem; font-size: 1.45rem; }
+.customer-agent-chat-header p { margin: 0; color: #66566b; }
+.customer-agent-chat .chat-messages { max-height: min(65vh, 35rem); overflow: auto; padding: 1rem .2rem; }
+.customer-agent-chat .chat-message { border-color: #eadfeb; background: #f9f4fa; border-radius: 1rem; }
+.customer-agent-chat .chat-message.user { background: #eee1f2; border-color: #e5d3e8; }
+.customer-agent-chat .chat-message strong { color: var(--agent-plum); }
+.customer-agent-chat .chat-goal { border-color: #b99dc2; border-left-color: var(--agent-plum); }
+.customer-agent-chat .cards { grid-template-columns: 1fr; }
+.customer-agent-chat .btn.secondary { color: var(--agent-plum); border-color: #d8c4dc; }
+.customer-agent-chat .btn.secondary:hover { background: var(--agent-tint); }
+.customer-agent-chat .btn, .customer-agent-lookup .btn { border-radius: 2rem; }
+.customer-agent-chat .chat-examples { margin: .55rem 0 .8rem; }
+
+.customer-agent-chat #chat-form { margin: 0; padding: .35rem; border-radius: 2rem; background: var(--agent-tint); }
+.customer-agent-composer .btn { background: var(--agent-plum); }
+.customer-agent-composer .btn:hover { background: #733f81; }
+.customer-agent-chat #chat-status { margin: .65rem .25rem 0; min-height: 0; color: #66566b; }
+.customer-agent-page :focus-visible { outline: 3px solid #ad6dad; outline-offset: 3px; }
+.customer-agent-visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }

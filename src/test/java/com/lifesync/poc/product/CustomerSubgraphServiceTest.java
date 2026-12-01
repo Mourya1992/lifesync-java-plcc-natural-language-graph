@@ -98,6 +98,19 @@ class CustomerSubgraphServiceTest {
         assertThrows(IllegalArgumentException.class,()->service.findPlccMerchants("C1",List.of("FOREIGN"),null,null,5));
         assertThrows(IllegalArgumentException.class,()->service.findPlccMerchants("C1",List.of("G2"),null,null,5));
     }
+    @Test void ranksBestDiscountAcrossAllEligibleStoresBeforeApplyingLimit() {
+        customer("ACTIVE",47.);
+        when(graph.goals("C1","")).thenReturn(List.of(goal("G1","PLCC")));
+        var candidates=java.util.stream.IntStream.rangeClosed(1,6)
+            .mapToObj(i -> new Candidate("M"+i,"S"+i,"Store "+i,"HOME_FURNISHINGS","","Seattle","WA","",47.+i/100.,-122.))
+            .toList();
+        when(graph.candidates("C1","G1","PLCC")).thenReturn(candidates);
+        when(offers.snapshot()).thenReturn(List.of(offer("M1",10),offer("M6",30)));
+        var nearest=service.findPlccMerchants("C1",List.of("G1"),null,null,5).goals().getFirst().providers();
+        assertFalse(nearest.stream().anyMatch(p -> p.merchantId().equals("M6")));
+        var strongest=service.findPlccMerchants("C1",List.of("G1"),null,null,5,true).goals().getFirst().providers();
+        assertEquals("M6",strongest.getFirst().merchantId());
+    }
     private ProductOfferCatalog.Offer offer(String merchant,double discount) {
         return new ProductOfferCatalog.Offer("O-"+merchant,"PLCC",merchant,null,"Discount","Terms","ACTIVE",
             LocalDate.now().minusDays(1),LocalDate.now().plusDays(1),discount,null,null,null);

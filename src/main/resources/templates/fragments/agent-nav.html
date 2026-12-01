@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<body>
+<header class="top" th:fragment="navigation(active)">
+  <div class="shell nav">
+    <a class="brand" th:href="${signedIn == true and active == 'customer'} ? @{/customer-agent} : @{/}">DEMO bank</a>
+    <nav aria-label="Main navigation">
+      <a th:unless="${signedIn == true and active == 'customer'}" th:href="@{/experience}" th:attr="aria-current=${active == 'banker' ? 'page' : null}">Banker Agent</a>
+      <a th:unless="${signedIn == true and active == 'customer'}" th:href="@{/campaigns}" th:attr="aria-current=${active == 'email' ? 'page' : null}">Email Preview</a>
+      <a th:unless="${signedIn == true and active == 'banker'}" th:href="@{/customer-agent}" th:attr="aria-current=${active == 'customer' ? 'page' : null}">Customer Agent</a>
+      <form th:if="${signedIn == true}" method="post" th:action="@{/logout}">
+        <button type="submit" class="btn secondary">Sign out</button>
+      </form>
+    </nav>
+  </div>
+</header>
+</body>
+</html>

@@ -13,6 +13,7 @@ Offers within each merchant are ordered by highest discount. Eligibility and exc
 <article class="merchant" th:each="provider : ${goal.providers}">
 <div class="merchant-title"><h3 th:text="${provider.name}">Provider</h3>
 <span class="distance" th:text="${provider.distanceLabel()}">Distance</span></div>
+<p th:if="${provider.directionsUrl() != null}"><a th:href="${provider.directionsUrl()}" target="_blank" rel="noopener noreferrer">Google Maps directions to demo location</a></p>
 <p><span th:text="${provider.city}">City</span>, <span th:text="${provider.state}">State</span></p>
 <p th:if="${#lists.isEmpty(provider.offers)}">No current offers available.</p>
 <div class="reason" th:each="offer, stat : ${provider.offers}">

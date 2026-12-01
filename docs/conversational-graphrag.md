@@ -56,7 +56,7 @@ eligibility, and invoke the merchant tool. Its control flow is bounded to at mos
 three logical MCP tool calls per turn (currently at most two along normal paths),
 one model plan, at most 200 goals, and five nearby matching providers per goal.
 It does not run an open-ended agent loop or retry until the model succeeds. Spring AI automatic retry is set to one attempt; the customer can explicitly retry a failed turn.
-Ollama work uses the configured `AI_TIMEOUT_SECONDS` deadline (60 default, configurable 5–60). The larger default allows CPU cold-start and the conversational context budget.
+Ollama work uses the configured `AI_TIMEOUT_SECONDS` deadline (120 default, configurable 5–120). The larger default allows CPU cold-start and the conversational context budget.
 HTTP tool calls have their own connection/read timeouts. Campaign jobs use a
 separate executor and do not occupy conversational request workers; Ollama CPU
 capacity is still shared.
@@ -83,7 +83,10 @@ revoked details are redacted from stored history and the returned UI history.
 
 This remains a fictional local demo: a supplied customer ID is not authentication.
 Shared/production use needs authenticated customer identity and admin authorization
-for campaign routes. Typed questions require Ollama. Model or transport failures produce an explicit chat error.
+for campaign routes. Typed questions require Ollama. For explicit all-goal requests and broad shop
+searches with a numeric radius, Java narrows the Ollama schema to the requested
+action and applies that explicit scope after validating the model response.
+Model or transport failures produce an explicit chat error.
 
 ## Run and validate
 
@@ -105,3 +108,29 @@ geocoding succeeds. Browser tests in the cloud instance use isolated Neo4j and
 controlled Census/Ollama responses; those checks validate wiring, disclosure,
 follow-up handling and campaign workflow, not real-model intent accuracy or live
 geocoding availability. No test coordinates should enter the real app cache.
+
+## Signed-in access for a shared demo
+
+Compose defaults to local, synthetic data lookup. To require sign-in, set
+`SECURE_ACCESS_ENABLED=true` and supply `BANKER_PASSWORD_HASH`,
+`SECURE_CUSTOMER_ID`, `CUSTOMER_PASSWORD_HASH`, and `MCP_SERVICE_PASSWORD`.
+Set the password hashes to raw BCrypt strings (for example, generate them
+interactively with `htpasswd -nBC 12 banker` and omit the username prefix).
+In a Compose .env file, single-quote BCrypt hashes to preserve the dollar signs.
+Use a random MCP service password of at least 24 characters. Store these values
+outside source control.
+
+Sign in at `/sign-in` as `banker` or as the configured customer ID. Customers
+can use only their own Customer Agent conversation. Banker routes cover staff
+chat, email previews, and campaign operations. Graph MCP uses its own stateless
+service account. Serve shared traffic over HTTPS and keep internal MCP traffic
+on a private connection.
+
+The access configuration provisions one banker and one customer for a shared
+demo. A production deployment still needs the organization's identity provider,
+account lifecycle controls, and production data and consent policies.
+
+For a live model check, run `python3 scripts/smoke-chat.py` against the local demo
+stack with access control disabled, Ollama running, and geocoded fixtures. It
+submits the two typed questions in sequence to both agents. It requires at least
+one eligible demo store within five miles of C001.

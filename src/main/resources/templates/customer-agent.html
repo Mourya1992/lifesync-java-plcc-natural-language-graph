@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en" xmlns:th="http://www.thymeleaf.org">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>DEMO bank · Customer Agent</title>
+  <link rel="stylesheet" th:href="@{/css/app.css(v=5)}">
+  <link rel="stylesheet" th:href="@{/css/customer-agent.css(v=1)}">
+</head>
+<body class="customer-agent-page">
+<header th:replace="~{fragments/agent-nav :: navigation('customer')}"></header>
+<main class="customer-agent-shell">
+  <section class="customer-agent-intro" aria-labelledby="customer-agent-title">
+    <h1 id="customer-agent-title">Customer Agent</h1>
+    <p>Explore your goals, find nearby shops, and check available offers.</p>
+    <form id="customer-form" class="customer-agent-lookup" th:unless="${signedIn}" method="get" th:action="@{/customer-agent}">
+      <input type="hidden" name="fresh" value="true">
+      <label for="customerId">Your customer ID</label>
+      <div class="customer-agent-field">
+        <input id="customerId" name="customerId" autocomplete="off" maxlength="64" required
+               placeholder="e.g. C001" th:value="${customerIdInput}">
+        <button class="btn" type="submit" th:text="${profile == null ? 'Start chat' : 'Switch customer'}">Start chat</button>
+      </div>
+    </form>
+    <p class="customer-agent-note" th:unless="${signedIn}">Use demo customer ID C001, C002, or C003.</p>
+    <p id="load-status" role="status"></p>
+    <p class="customer-agent-error" role="alert" th:if="${error}" th:text="${error}"></p>
+  </section>
+
+  <section id="conversation" class="customer-agent-chat" th:if="${profile != null}" aria-labelledby="customer-chat-title">
+    <div class="customer-agent-chat-header">
+      <div>
+        <h2 id="customer-chat-title" th:text="|Hi, ${profile.firstName}|">Hi</h2>
+        <p th:text="|Customer ID ${profile.customerId}|">Customer ID</p>
+      </div>
+      <button id="reset-chat" class="btn secondary" type="button">New chat</button>
+    </div>
+    <div id="chat-messages" class="chat-messages" role="log" aria-live="polite" aria-relevant="additions">
+      <div th:replace="~{fragments/conversation :: history(${messages})}"></div>
+    </div>
+    <div class="chips chat-examples">
+      <button type="button" class="btn secondary chat-example" data-action="GOALS" data-question="Show my goals">My goals</button>
+      <button type="button" class="btn secondary chat-example" data-action="MERCHANTS" data-question="Show shops near me">Nearby shops</button>
+      <button type="button" class="btn secondary chat-example" data-action="OFFERS" data-question="What discounts are available to me?">Available offers</button>
+    </div>
+    <form id="chat-form" class="customer-agent-composer" th:data-chat-url="@{/customer-agent/chat}"
+          th:data-reset-url="@{/customer-agent/reset}"
+          th:attr="data-customer=${profile.customerId},data-conversation=${conversation.id()},data-token=${chatToken}">
+      <label class="customer-agent-visually-hidden" for="chat-question">Message</label>
+      <input id="chat-question" name="question" maxlength="500" required autocomplete="off" placeholder="Ask me a question…">
+      <button class="btn" type="submit">Send</button>
+    </form>
+    <p id="chat-status" role="status"></p>
+  </section>
+  <p class="notice" role="status" th:if="${consentNotice}" th:text="${consentNotice}"></p>
+  <div id="contact-panel" th:if="${profile != null}"><div th:replace="~{fragments/conversation :: contact}"></div></div>
+  <p class="footnote">Demo accounts, locations, and offers are fictional.</p>
+</main>
+<script th:src="@{/js/experience.js(v=8)}" defer></script>
+</body>
+</html>

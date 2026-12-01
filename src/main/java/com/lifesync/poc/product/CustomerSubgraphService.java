@@ -24,17 +24,21 @@ public class CustomerSubgraphService {
     public CustomerSubgraph listGoals(String customerId) {
         Customer customer=customer(customerId);
         List<ProductGraphRepository.GoalFact> goals=goals(customerId,"");
-        return assemble(customer,goals,false,null,null,5);
+        return assemble(customer,goals,false,null,null,5,false);
     }
     /** Compatibility projection: non-PLCC goals always remain basic-only. */
     public CustomerSubgraph load(String customerId,String product) {
         String filter=product==null?"":product;
         if(!filter.isEmpty()&&!PRODUCTS.contains(filter)) throw new IllegalArgumentException("Unknown product.");
         Customer customer=customer(customerId);
-        return assemble(customer,goals(customerId,filter),true,null,null,5);
+        return assemble(customer,goals(customerId,filter),true,null,null,5,false);
     }
     public CustomerSubgraph findPlccMerchants(String customerId,List<String> goalIds,
             Double maxDistanceMiles,Double minDiscountPercent,int limit) {
+        return findPlccMerchants(customerId,goalIds,maxDistanceMiles,minDiscountPercent,limit,false);
+    }
+    public CustomerSubgraph findPlccMerchants(String customerId,List<String> goalIds,
+            Double maxDistanceMiles,Double minDiscountPercent,int limit,boolean sortByDiscount) {
         validateFilter(maxDistanceMiles,10000,"distance");
         validateFilter(minDiscountPercent,100,"discount");
         if(limit<1||limit>5)throw new IllegalArgumentException("Provider limit must be between 1 and 5.");
@@ -49,7 +53,7 @@ public class CustomerSubgraphService {
         if(!allowed.containsAll(selected))throw new IllegalArgumentException("Requested goals must be this customer's PLCC goals.");
         List<ProductGraphRepository.GoalFact> requested=all.stream().filter(g->"PLCC".equals(g.product()))
             .filter(g->selected.isEmpty()||selected.contains(g.id())).toList();
-        return assemble(customer,requested,true,maxDistanceMiles,minDiscountPercent,limit);
+        return assemble(customer,requested,true,maxDistanceMiles,minDiscountPercent,limit,sortByDiscount);
     }
     public CustomerSubgraph findHomeLoanConsultants(String customerId,List<String> goalIds,int limit) {
         if(limit<1||limit>5)throw new IllegalArgumentException("Consultant limit must be between 1 and 5.");
@@ -103,7 +107,7 @@ public class CustomerSubgraphService {
         return selected;
     }
     private CustomerSubgraph assemble(Customer customer,List<ProductGraphRepository.GoalFact> goals,
-            boolean includeDetails,Double maxDistanceMiles,Double minDiscountPercent,int limit) {
+            boolean includeDetails,Double maxDistanceMiles,Double minDiscountPercent,int limit,boolean sortByDiscount) {
         List<ProductOfferCatalog.Offer> offerSnapshot=includeDetails&&customer.plccHolder()
                 &&goals.stream().anyMatch(g->"PLCC".equals(g.product()))?offers.snapshot():List.of();
         List<CustomerSubgraph.Goal> result=new ArrayList<>();
@@ -121,16 +125,23 @@ public class CustomerSubgraphService {
                         var eligible=ProductOfferCatalog.eligible(offerSnapshot,"PLCC",m.merchantId(),customer.customerId(),LocalDate.now())
                             .stream().filter(o->minDiscountPercent==null||o.discountPercent()!=null&&o.discountPercent()>=minDiscountPercent).toList();
                         if(minDiscountPercent!=null&&eligible.isEmpty())continue;
-                        unique.putIfAbsent(m.storeId(),new CustomerSubgraph.Provider(m.merchantId(),m.storeId(),m.name(),m.city(),m.state(),miles,eligible));
+                        unique.putIfAbsent(m.storeId(),new CustomerSubgraph.Provider(m.merchantId(),m.storeId(),m.name(),m.city(),m.state(),miles,eligible,m.addressLine()));
                     }
-                    providers=unique.values().stream().sorted(Comparator.comparingDouble(CustomerSubgraph.Provider::distanceMiles)
-                        .thenComparing(CustomerSubgraph.Provider::storeId)).limit(limit).toList();
+                    var nearest=Comparator.comparingDouble(CustomerSubgraph.Provider::distanceMiles)
+                        .thenComparing(CustomerSubgraph.Provider::storeId);
+                    var order=sortByDiscount ? Comparator.comparingDouble(CustomerSubgraphService::highestDiscount)
+                        .reversed().thenComparing(nearest) : nearest;
+                    providers=unique.values().stream().sorted(order).limit(limit).toList();
                     status=providers.isEmpty()?"NO_MATCHING_PROVIDERS":"MATCHED";
                 }
             }
             result.add(new CustomerSubgraph.Goal(g.id(),g.description(),g.product(),g.productName(),g.categories(),status,providers));
         }
         return new CustomerSubgraph(customer.customerId(),customer.name(),List.copyOf(result));
+    }
+    private static double highestDiscount(CustomerSubgraph.Provider provider) {
+        return provider.offers().stream().map(ProductOfferCatalog.Offer::discountPercent)
+            .filter(Objects::nonNull).mapToDouble(Double::doubleValue).max().orElse(-1);
     }
     private static void validateCustomerId(String customer) {
         if(customer==null||!customer.matches("[A-Za-z0-9_-]{1,64}"))throw new IllegalArgumentException("Enter a valid customer ID.");

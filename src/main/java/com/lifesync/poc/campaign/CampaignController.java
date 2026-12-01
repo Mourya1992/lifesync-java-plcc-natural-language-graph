@@ -20,7 +20,14 @@ public class CampaignController {
     private final ManualCampaignService campaigns;
     private final CampaignEmailDelivery delivery;
     private static final String SEND_TOKEN = "campaignEmailSendToken";
-    private record SendToken(String value, String runId, String customerId) {}
+    private static final int MAX_SEND_TOKENS = 20;
+    private record PreviewOrigin(String runId, String customerId) {}
+    private static final class SendTokens extends LinkedHashMap<String, PreviewOrigin> {
+        @Override
+        protected boolean removeEldestEntry(Map.Entry<String, PreviewOrigin> eldest) {
+            return size() > MAX_SEND_TOKENS;
+        }
+    }
 
     public CampaignController(ManualCampaignService campaigns, CampaignEmailDelivery delivery) {
         this.campaigns = campaigns;
@@ -62,7 +69,9 @@ public class CampaignController {
             if (!page.graph().goals().isEmpty()) {
                 String token = UUID.randomUUID().toString();
                 synchronized (WebUtils.getSessionMutex(session)) {
-                    session.setAttribute(SEND_TOKEN, new SendToken(token, runId, customerId));
+                    var tokens = session.getAttribute(SEND_TOKEN) instanceof SendTokens saved ? saved : new SendTokens();
+                    tokens.put(token, new PreviewOrigin(runId, customerId));
+                    session.setAttribute(SEND_TOKEN, tokens);
                 }
                 model.addAttribute("sendToken", token);
                 model.addAttribute("recipient", delivery.recipient());
@@ -81,13 +90,11 @@ public class CampaignController {
     public String send(@PathVariable(required = false) String runId, @PathVariable String customerId,
             @RequestParam String token, HttpSession session, RedirectAttributes redirect) {
         synchronized (WebUtils.getSessionMutex(session)) {
-            if (!(session.getAttribute(SEND_TOKEN) instanceof SendToken saved)
-                    || !Objects.equals(saved.runId(), runId) || !saved.customerId().equals(customerId)
-                    || token.length() > 100 || !MessageDigest.isEqual(
-                        saved.value().getBytes(StandardCharsets.UTF_8), token.getBytes(StandardCharsets.UTF_8))) {
+            if (!(session.getAttribute(SEND_TOKEN) instanceof SendTokens tokens)
+                    || token.length() > 100 || !new PreviewOrigin(runId, customerId).equals(tokens.get(token))) {
                 throw new ResponseStatusException(HttpStatus.FORBIDDEN, "Reopen the email preview before sending.");
             }
-            session.removeAttribute(SEND_TOKEN);
+            tokens.remove(token);
         }
 
         try {

@@ -47,7 +47,7 @@ public class ProductGraphRepository {
                 WHERE s.latitude IS NOT NULL AND s.longitude IS NOT NULL
                 RETURN DISTINCT m.merchantId AS id,s.storeId AS store,m.name AS name,
                     cat.categoryId AS category,m.description AS description,
-                    s.city AS city,s.state AS state,s.addressLine AS address,
+                    s.city AS city,s.state AS state,coalesce(s.matchedAddress,s.addressLine) AS address,
                     s.latitude AS lat,s.longitude AS lon
                 ORDER BY id,store,category
                 """, Map.of("customer",customerId,"goal",goalId,"product",productId))

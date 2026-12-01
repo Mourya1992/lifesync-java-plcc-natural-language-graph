@@ -57,6 +57,20 @@ class CampaignControllerTest {
         verify(delivery).send(page);
     }
 
+    @Test void twoOpenPreviewsCanBeSentIndependently() throws Exception {
+        var session=new MockHttpSession();
+        var page=previewPage();
+        when(campaigns.profilePreview("C001")).thenReturn(page);
+        when(campaigns.preview("R1","C001")).thenReturn(page);
+        String profileToken=openPreview("/experience/C001/email",session);
+        String campaignToken=openPreview("/campaigns/R1/previews/C001",session);
+        mvc.perform(post("/experience/C001/email/send").session(session).param("token",profileToken))
+            .andExpect(status().is3xxRedirection());
+        mvc.perform(post("/campaigns/R1/previews/C001/send").session(session).param("token",campaignToken))
+            .andExpect(status().is3xxRedirection());
+        verify(delivery,times(2)).send(page);
+    }
+
     @Test void campaignSendReturnsToRunAndShowsFailureOnPreview() throws Exception {
         var session=new MockHttpSession();
         var page=previewPage();
