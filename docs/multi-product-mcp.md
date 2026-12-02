@@ -41,6 +41,10 @@ matching customer IDs. Other legacy goal types are not reclassified as PLCC by
 this path. `homeLoanConsultant.json` is upserted into Neo4j as
 `HomeLoanConsultant` nodes; the location ingestion geocodes those addresses
 before the customer-scoped consultant lookup ranks them by straight-line distance.
+Each consultant fixture includes an illustrative rating and review count, shown
+as stars for home-purchase referrals; the nearest match is highlighted first.
+These ratings, review counts and consultant details are fictional demo data.
+Consultant phone numbers use the reserved fictional 555-01xx range in this demo.
 
 `LEGACY_INGESTION_ENABLED=true` additionally opts into the older semantic-only
 ingestion of `customers.json`, `goals.json` and `merchants.json`; that requires
