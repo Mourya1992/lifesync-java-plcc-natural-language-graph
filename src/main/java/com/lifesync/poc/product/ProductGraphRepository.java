@@ -15,9 +15,27 @@ public class ProductGraphRepository {
     }
     public record GoalFact(String id, String description, String product, String productName,
                            List<String> categories) {}
+    public record CustomerOpportunityFact(String customerId, String customerName, String productId) {}
     public record ConsultantFact(String id, String name, String bankName, String phoneNumber, double rating,
                                  int reviewCount, String addressLine, String city, String state, String postalCode,
                                  double latitude, double longitude) {}
+    public List<CustomerOpportunityFact> customerOpportunities() {
+        try (Session session=driver.session()) {
+            return session.executeRead(tx->tx.run("""
+                MATCH (c:Customer)-[:HAS_GOAL]->(g:Goal)
+                WHERE g.ecn=c.ecn AND coalesce(g.ownerCustomerId,c.customerId)=c.customerId
+                WITH c,coalesce(g.productId,'PLCC') AS product
+                WITH DISTINCT c,product
+                WHERE product='HOME_PURCHASE'
+                    OR (product='PLCC' AND c.plccAccountStatus='ACTIVE')
+                RETURN c.customerId AS customerId,
+                    trim(coalesce(c.firstName,c.name,'')+' '+coalesce(c.lastName,'')) AS customerName,
+                    product AS productId
+                ORDER BY customerId,productId
+                """).list(r->new CustomerOpportunityFact(r.get("customerId").asString(),
+                    r.get("customerName").asString(),r.get("productId").asString())));
+        }
+    }
     public List<GoalFact> goals(String customerId, String productId) {
         try (Session session = driver.session()) {
             return session.executeRead(tx -> tx.run("""
